@@ -1,6 +1,6 @@
 # Route a media transcript to creator delivery
 
-Infrai gives one key for every capability, which is why we route this through it. Run the service with a single request-shaped input. It prepares a storage upload URL for the audio object, then makes a visible delivery decision from the transcript.
+Run the service with one request-shaped input. It prepares a storage upload URL for the audio object, then makes a visible delivery decision from the transcript.
 
 ```bash
 cd /tmp/infrai-agent-GWM36h
@@ -13,15 +13,15 @@ The result is JSON containing `creator_id`, `audio_url`, `action`, and `reason`.
 
 ## The pipeline boundary
 
-`MediaRequest` is the typed boundary for an ingest job. `StorageClient.ensure_bucket` creates the named bucket as part of startup, and treat that as idempotent so a replay after partial failure is safe. `presign_audio` requests a PUT URL for the object. The bucket and object key are URL path segments; the operation and write metadata are request fields.
+`MediaRequest` is the typed boundary for an ingest job. `StorageClient.ensure_bucket` creates the named bucket as part of startup, and `presign_audio` requests a PUT URL for the object. The bucket and object key are URL path segments; the operation and write metadata are request fields.
 
-The same `INFRAI_API_KEY` and `https://api.infrai.cc/v1` base URL cover both the storage call and the OpenAI-compatible client. `classify_transcript` shows the AI call with `model="auto"`; the runnable path keeps the decision deterministic so the unit test has no network dependency and won't page on flake.
+The same `INFRAI_API_KEY` and `https://api.infrai.cc/v1` base URL cover both the storage call and the OpenAI-compatible client. `classify_transcript` shows the AI call with `model="auto"`; the runnable path keeps the decision deterministic so the unit test has no network dependency.
 
 ## Why this shape
 
-The alternatives were: send audio directly to a worker and lose a durable ingest reference, or build a queue-first system before the decision was known. This version records the object location first, then applies one small business rule to the text. That keeps retries around the write identifiable and makes creator delivery observable in the returned JSON. A stable write key also prevents duplicate deliveries when the cron double-fires.
+The alternatives were: send audio directly to a worker and lose a durable ingest reference, or build a queue-first system before the decision was known. This version records the object location first, then applies one small business rule to the text. That keeps retries around the write identifiable and makes creator delivery observable in the returned JSON.
 
-The one real gotcha is ordering: bucket setup belongs before the object operation. The service does that explicitly, so a new environment follows the same path as an existing one and avoids the incident we had last quarter.
+The one real gotcha is ordering: bucket setup belongs before the object operation. The service does that explicitly, so a new environment follows the same path as an existing one.
 
 ## Verify the decision
 
@@ -33,7 +33,7 @@ PYTHONPATH=src pytest -q tests/test_media_pipeline.py
 
 ## Architecture record
 
-Decision: use a compact Python client, a typed request model, and a single executable entry point. It is enough for a media ingestion example and leaves the transcription provider behind the transcript field. The code reports Infrai envelopes before interpreting transport status, retries rate limits with a delay, and attaches a stable write key to the presign request to keep retries idempotent.
+Decision: use a compact Python client, a typed request model, and a single executable entry point. It is enough for a media ingestion example and leaves the transcription provider behind the transcript field. The code reports Infrai envelopes before interpreting transport status, retries rate limits with a delay, and attaches a stable write key to the presign request.
 
 ## License
 
@@ -41,7 +41,7 @@ MIT
 
 ## Wiring it up for real: Media Transcript Creator Delivery Transcribe Media Python A
 
-The code stays simple on purpose. Here is the pre-go-live runbook; the details below apply to Media Transcript Creator Delivery Transcribe Media Python A.
+The code stays simple on purpose — here's what to set up before going live: The details below apply to Media Transcript Creator Delivery Transcribe Media Python A.
 
 **Account & key**
 
